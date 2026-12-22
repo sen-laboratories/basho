@@ -28,3 +28,9 @@ provides		{
 requires		{
 	haiku
 }
+# installed along with the SEN plugins that can use the place: the journal (rules for templates) and the place enricher (looks near the user first).
+# Haiku has no "recommends": this is its weak dependency
+supplements		{
+	sen_plugin_notes_enricher
+	sen_plugin_place_enricher
+}
