@@ -17,5 +17,5 @@ resource app_version {
 	internal = 1,
 
 	short_info = "location",
-	long_info = "Asks the Basho location server where this computer is, and sets what programs may know."
+	long_info = "Queries the Basho location server and controls what location detail apps may access."
 };

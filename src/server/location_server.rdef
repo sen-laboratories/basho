@@ -17,7 +17,7 @@ resource app_version {
 	internal = 1,
 
 	short_info = "Basho location server",
-	long_info = "Finds out roughly where this computer is (a lookup of the internet address at a public service, only if you agree) and tells the programs that ask."
+	long_info = "Determines your computer's approximate location via a public IP lookup service (only with your permission) and shares it with apps you allow."
 };
 
 /* The icon of the program, which is also the icon of the Location node in the settings of SEN: the hand with the globe. Made from images/basho-server.svg by

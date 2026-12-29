@@ -180,14 +180,14 @@ std::string
 Settings::ToText() const
 {
 	std::ostringstream out;
-	out << "# Settings of the location server (Basho). One setting per line: the name, a blank, the value.\n"
+	out << "# Basho location server settings. One setting per line: <name> <value>.\n"
 		<< "\n"
-		<< "# May the public address of this machine be sent to a lookup service to find out roughly where it is?  ask | allow | never\n"
+		<< "# Allow sending this computer's public IP address to a lookup service for approximate location?  ask | allow | never\n"
 		<< "network_lookup " << NetworkLookupName(networkLookup) << "\n"
 		<< "\n"
-		<< "# The services, in the order that they are asked; one with a - in front is off (it keeps its place in the list). Available:";
+		<< "# Lookup services queried in order; prefix with '-' to disable (keeps its position). Available:";
 	for (const Provider& provider : AllProviders())
-		out << " " << provider.id << (provider.secure ? "" : " (http only: the answer can be read on the way, so it is not asked unless named here)");
+		out << " " << provider.id << (provider.secure ? "" : " (HTTP only — unencrypted, disabled unless listed explicitly)");
 	out << "\n";
 	out << "providers";
 	{
@@ -197,25 +197,25 @@ Settings::ToText() const
 	}
 	out << "\n"
 		<< "\n"
-		<< "# Minutes between two lookups (5 to 1440). A change of the network triggers one, too.\n"
+		<< "# Minutes between automatic lookups (5 to 1440). Network changes also trigger a refresh.\n"
 		<< "interval_minutes " << intervalMinutes << "\n"
 		<< "\n"
-		<< "# A new fix within this distance (km) of the announced one is the same place; IP addresses are placed to a city, not better.\n"
+		<< "# A new fix within this radius (km) is treated as the same place (IP geolocation is city-level).\n"
 		<< "min_move_km " << minMoveKm << "\n"
 		<< "\n"
-		<< "# Lookups in a row that must agree on a new place before it is announced (1 to 5).\n"
+		<< "# Consecutive lookups that must agree before announcing a location change (1 to 5).\n"
 		<< "confirmations " << confirmations << "\n"
 		<< "\n"
-		<< "# The finest location that programs that ask the server are told: city (what the lookup gave), region, country (no position at all) or a radius in km (1 to 1000).\n"
-		<< "# A program can ask for less than this, never for more. The server itself keeps the finest fix it has.\n"
+		<< "# Finest location detail shared with apps: city, region, country (no coordinates), or a radius in km (1 to 1000).\n"
+		<< "# Apps can request less precision, never more. Basho always keeps the finest fix internally.\n"
 		<< "max_precision " << GranularityName(maxPrecision) << "\n"
 		<< "\n"
-		<< "# The limit of one program (its signature, then the level: city, region, country, none or a radius in km). It replaces max_precision for that program: a program can be\n"
-		<< "# allowed more than the others, or less, or nothing at all. Programs that are not listed here get max_precision. One line for each program.\n";
+		<< "# Per-app precision override (<signature> <level>: city, region, country, none, or radius in km). Overrides max_precision for that app:\n"
+		<< "# an app can be granted more, less, or no access. Unlisted apps use max_precision. One line per app.\n";
 	for (const ProgramRule& rule : programs)
 		out << "program " << rule.signature << " " << GranularityName(rule.limit) << "\n";
 	out << "\n"
-		<< "# The shortest time (seconds) between two lookups, however often a program asks to refresh.\n"
+		<< "# Minimum seconds between lookups, regardless of how often apps request a refresh.\n"
 		<< "min_refresh_seconds " << minRefreshSeconds << "\n";
 	return out.str();
 }

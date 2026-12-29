@@ -69,7 +69,7 @@ On systems with SEN installed, open the Deskbar menu and choose **Settingsâ€¦ â€
 
 Powered by Shoji forms, this pane provides:
 * A global toggle for network geolocation (`ask`, `allow`, `never`).
-* **Show Location now:** a button under the toggle that looks the place up (if the lookup is allowed) and shows what the server found, with how and when, in the line below it: the same fix that a program that may know everything would get, so you can see what is told.
+* **Check location now:** a button under the toggle that looks the place up (if the lookup is allowed) and shows what the server found, with how and when, in the line below it: the same fix that a program that may know everything would get, so you can see what is told.
 * A global precision limit (`city`, `region`, `country`, or custom radius).
 * **Lookup services:** a table with a box for each service (ipwho.is, GeoJS, ipinfo, and ip-api, which answers over http only and is off unless you switch it on). They are asked in the order of the list; at least one stays on.
 * **Application access** (a node below *Location*): the **Application Permissions Table:** A live table listing every program that has requested location access. Each entry lets you toggle permission on/off or configure an individual precision cap.

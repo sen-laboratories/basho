@@ -1,12 +1,14 @@
 name			basho
 version			@VERSION@
 architecture	@ARCH@
-summary			"The location server of Haiku (Basho)"
-description		"Basho (場所, place) knows roughly where this computer is and tells the programs that ask. It looks the
-place up from the internet address at a public service (only if you agree, the first time), keeps it in memory,
-and tells subscribers when it changes. You decide how much of it each program may know: the city, the region, the
-country or nothing, for all programs or for single ones. It needs no key and nothing else: SEN uses it for contexts
-that follow the city you are in, but any program can ask. The command location shows and sets what it knows."
+summary			"Basho location server for Haiku"
+description		"Basho (場所, \"place\") provides approximate location awareness for Haiku
+apps. With your permission, it looks up your general area from your public IP
+address, caches it in memory, and notifies subscribed apps when you move.
+
+You stay in full control: set precision to city, region, country, or disabled
+globally or per app. No API keys required. Use the \"location\" CLI to inspect
+or adjust settings."
 packager		"Gregor B. Rosenauer <semantic.extensions@gmail.com>"
 vendor			"SEN Labs e.U."
 copyrights		{

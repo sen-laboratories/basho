@@ -74,7 +74,7 @@ struct Level {
 };
 
 static const Level kLevels[] = {
-	{"city", "City (as looked up)"},
+	{"city", "City (exact lookup)"},
 	{"10", "10 km"},
 	{"25", "25 km"},
 	{"50", "50 km"},
@@ -255,7 +255,7 @@ DescribeSettings(const Settings& settings, const std::vector<SeenProgram>& seen,
 		if (!access) {
 			BMessage lookup;
 			lookup.AddString(kLabel, "Allow accessing my location?");
-			lookup.AddString(kHelp, "A lookup sends the public address of this computer to a service. Never: only a position set by hand is used.");
+			lookup.AddString(kHelp, "A lookup sends this computer's public IP address to a lookup service. Choose Never to use only a manually set location.");
 			lookup.AddString(kKind, "choice");
 			for (const char* value : {"ask", "allow", "never"})
 				lookup.AddString(kChoices, value);
@@ -266,23 +266,23 @@ DescribeSettings(const Settings& settings, const std::vector<SeenProgram>& seen,
 
 			// a button under it, in the column of the labels: where does the server think this computer is, now? (a lookup if it is allowed; what it found is shown next to it)
 			BMessage show;
-			show.AddString(kLabel, "Show Location now");
+			show.AddString(kLabel, "Check location now");
 			show.AddString("shows", kWhere);
-			show.AddString(kHelp, "Looks the place up now and shows what the server found.");
+			show.AddString(kHelp, "Looks up your approximate location now and shows the result.");
 			show.AddString(kKind, "button");
 			show.AddInt32(kOrder, 1);
 			schema->AddMessage(kShowLocation, &show);
 
 			BMessage where;
-			where.AddString(kLabel, "Place found");
-			where.AddString(kHelp, "What the server knows now: the place, the service that found it and when.");
+			where.AddString(kLabel, "Current location");
+			where.AddString(kHelp, "Your current detected location, the service that provided it, and when it was checked.");
 			where.AddBool(kReadOnly, true);
 			where.AddInt32(kOrder, 2);
 			schema->AddMessage(kWhere, &where);
 
 			BMessage precision;
-			precision.AddString(kLabel, "Programs may know");
-			precision.AddString(kHelp, "The finest location that programs are told. A program can ask for less, never for more.");
+			precision.AddString(kLabel, "Maximum precision for apps");
+			precision.AddString(kHelp, "The finest location detail shared with apps. Individual apps can request less detail, never more.");
 			precision.AddString(kKind, "choice");
 			AddLevels(&precision, false, GranularityName(settings.maxPrecision), "");
 			precision.AddInt32(kOrder, 3);
@@ -291,7 +291,7 @@ DescribeSettings(const Settings& settings, const std::vector<SeenProgram>& seen,
 			// the services that are asked: a box for each, in the order of the list; the first that answers wins
 			BMessage services;
 			services.AddString(kLabel, "Lookup services");
-			services.AddString(kHelp, "Asked in this order until one answers. Drag a row to move it. A service over http only is off unless you switch it on.");
+			services.AddString(kHelp, "Queried in order until one responds. Drag rows to reorder. Unencrypted HTTP services stay disabled unless you turn them on.");
 			services.AddString(kKind, "table");
 			services.AddBool("reorderable", true);
 			services.AddInt32(kOrder, 5);
@@ -322,15 +322,15 @@ DescribeSettings(const Settings& settings, const std::vector<SeenProgram>& seen,
 			serviceBusy.AddBool(kHidden, true);
 			schema->AddMessage("services.busy", &serviceBusy);
 
-			AddNumberField(schema, "interval_minutes", "Look again every (minutes)", "Also when the network changes.", 5, 1440, 6);
-			AddNumberField(schema, "min_move_km", "The same place within (km)", "A new fix within this distance of the announced one is the same place.", 1, 500, 7);
-			AddNumberField(schema, "confirmations", "Lookups that must agree on a move", "A move is announced when this many lookups in a row say the same.", 1, 5, 8);
-			AddNumberField(schema, "min_refresh_seconds", "Lookups at most every (seconds)", "However often a program asks.", 10, 3600, 9);
+			AddNumberField(schema, "interval_minutes", "Refresh interval (minutes)", "Also refreshes automatically when the network changes.", 5, 1440, 6);
+			AddNumberField(schema, "min_move_km", "Same-place radius (km)", "A new result within this distance of the current location is treated as the same place.", 1, 500, 7);
+			AddNumberField(schema, "confirmations", "Confirmations before announcing a move", "Number of consecutive lookups that must agree before a location change is announced.", 1, 5, 8);
+			AddNumberField(schema, "min_refresh_seconds", "Minimum time between lookups (seconds)", "Applies no matter how often apps request a refresh.", 10, 3600, 9);
 		} else {
 			// the programs that have asked: a table with a check box for each (may it know where I am at all) and the finest level it may know; the table is there also while it is empty
 			BMessage table;
-			table.AddString(kLabel, "Applications with access to your location");
-			table.AddString(kHelp, "Click a box to allow or refuse a program, a level to set how much it may know. A program is listed after its first request.");
+			table.AddString(kLabel, "Apps with location access");
+			table.AddString(kHelp, "Check or uncheck a box to allow or block an app, and choose how much detail it may see. Apps appear here after their first request.");
 			table.AddString(kKind, "table");
 			table.AddInt32(kOrder, 4);
 			schema->AddMessage(kPrograms, &table);
@@ -347,13 +347,13 @@ DescribeSettings(const Settings& settings, const std::vector<SeenProgram>& seen,
 
 			BMessage allowed;
 			allowed.AddString(kLabel, "Allowed");
-			allowed.AddString(kHelp, "Whether this program may know where the computer is at all.");
+			allowed.AddString(kHelp, "Whether this app may access your location at all.");
 			allowed.AddInt32(kOrder, 1);
 			schema->AddMessage("programs.allowed", &allowed);
 
 			BMessage level;
 			level.AddString(kLabel, "May know");
-			level.AddString(kHelp, "The finest location this program is told. Default: what is set under Location.");
+			level.AddString(kHelp, "The finest location detail shared with this app. Default uses the setting under Location.");
 			level.AddString(kKind, "choice");
 			AddLevels(&level, true, "city", "Default");
 			level.AddString(kEnabledWhen, "allowed=true");
@@ -646,7 +646,7 @@ ApplySettingsChanges(Settings* settings, const BMessage& changes, std::vector<st
 				ordered.push_back(id);
 		}
 		if (ordered.empty()) {
-			refuse("services (one has to stay on)");
+			refuse("services (at least one must stay enabled)");
 		} else {
 			settings->providerOrder = serviceOrder;
 			settings->providers = ordered;

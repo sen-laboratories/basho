@@ -192,7 +192,7 @@ LocationServer::MessageReceived(BMessage* message)
 					fSettings.networkLookup = Settings::kNever;
 					_SaveSettings();
 				}
-				fLastError = "the lookup was not allowed";
+				fLastError = "location lookup isn't allowed";
 				_AnswerWaiters();
 			}
 			break;
@@ -215,13 +215,13 @@ LocationServer::_Subscribe(BMessage* message)
 		target = message->ReturnAddress();
 	if (!target.IsValid()) {
 		if (message->IsSourceWaiting())
-			_ReplyError(message, B_BAD_VALUE, "no target to send the changes to");
+			_ReplyError(message, B_BAD_VALUE, "no target to send updates to");
 		return;
 	}
 	basho::Granularity requested;
 	if (!_RequestedGranularity(message, &requested)) {
 		if (message->IsSourceWaiting())
-			_ReplyError(message, B_BAD_VALUE, "granularity is city, region, country or a number of km");
+			_ReplyError(message, B_BAD_VALUE, "precision must be city, region, country, or a radius in km");
 		return;
 	}
 	std::string signature, name;
@@ -229,7 +229,7 @@ LocationServer::_Subscribe(BMessage* message)
 	_NoteProgram(signature, name);
 	if (basho::Coarser(fSettings.LimitFor(signature), requested).IsNone()) {
 		if (message->IsSourceWaiting())
-			_ReplyError(message, B_NOT_ALLOWED, "the user does not allow this program to know where the computer is");
+			_ReplyError(message, B_NOT_ALLOWED, "this app isn't allowed to access your location");
 		return;
 	}
 
@@ -319,7 +319,7 @@ LocationServer::_SetOverride(BMessage* message)
 	Fix fix;
 	if (!MessageToFix(message, &fix) || !fix.hasPosition) {
 		if (message->IsSourceWaiting())
-			_ReplyError(message, B_BAD_VALUE, "latitude and longitude are needed, in range");
+			_ReplyError(message, B_BAD_VALUE, "valid latitude and longitude are required");
 		return;
 	}
 	fix.manual = true;
@@ -351,7 +351,7 @@ LocationServer::_ClearOverride(BMessage* message)
 	if (fTracker.HasCurrent())
 		_Announce();
 	else
-		_StartLookup("override cleared");
+		_StartLookup("manual location cleared");
 }
 
 
@@ -398,10 +398,11 @@ LocationServer::_AskConsent()
 
 	// (short: what is asked, what it costs, where to change it)
 	std::string text =
-		"Allow finding out roughly where this computer is?\n\n"
-		"Programs can then ask for the city you are in. For that your internet address is sent to a public lookup service. "
-		"You can change this later in the settings, under Location.";
-	BAlert* alert = new BAlert("Location server", text.c_str(), "Not now", "Never", "Allow", B_WIDTH_FROM_WIDEST, B_OFFSET_SPACING, B_INFO_ALERT);
+		"Allow Basho to determine your approximate location?\n"
+		"\n"
+		"Apps can then ask for the city you're in. To do this, your IP address is sent to a public "
+		"lookup service. You can change this anytime in the settings, under Location.";
+	BAlert* alert = new BAlert("Location Server", text.c_str(), "Not now", "Never", "Allow", B_WIDTH_FROM_WIDEST, B_OFFSET_SPACING, B_INFO_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	BMessage* answer = new BMessage(kConsentAnswer);
 	alert->Go(new BInvoker(answer, BMessenger(this)));
@@ -417,7 +418,7 @@ LocationServer::_StartLookup(const char* why)
 	if (!_NetworkAllowed()) {
 		if (fSettings.networkLookup == Settings::kAsk)
 			_AskConsent();
-		fLastError = fSettings.networkLookup == Settings::kNever ? "the lookup is switched off (network_lookup never)" : "the user has not allowed the lookup yet";
+		fLastError = fSettings.networkLookup == Settings::kNever ? "location lookup is disabled (network_lookup is set to never)" : "location lookup hasn't been allowed yet";
 		return B_NOT_ALLOWED;
 	}
 
@@ -476,7 +477,7 @@ LocationServer::_LookupDone(BMessage* message)
 	fActiveProvider.clear();
 	Fix fix;
 	if (!message->GetBool("ok", false) || !MessageToFix(message, &fix) || !fix.hasPosition) {
-		fLastError = message->GetString("error", "the lookup failed");
+		fLastError = message->GetString("error", "location lookup failed");
 		fFailures++;
 		fprintf(stderr, "location_server: the lookup failed:\n%s", fLastError.c_str());
 		// (no fix at all: try again soon, then less often)
@@ -612,24 +613,24 @@ LocationServer::_ReplyFix(BMessage* to)
 {
 	basho::Granularity requested;
 	if (!_RequestedGranularity(to, &requested)) {
-		_ReplyError(to, B_BAD_VALUE, "granularity is city, region, country or a number of km");
+		_ReplyError(to, B_BAD_VALUE, "precision must be city, region, country, or a radius in km");
 		return;
 	}
 	std::string signature, name;
 	_ProgramOf(to, &signature, &name);
 	_NoteProgram(signature, name);
 	if (basho::Coarser(fSettings.LimitFor(signature), requested).IsNone()) {
-		_ReplyError(to, B_NOT_ALLOWED, "the user does not allow this program to know where the computer is");
+		_ReplyError(to, B_NOT_ALLOWED, "this app isn't allowed to access your location");
 		return;
 	}
 	Fix fix;
 	if (!_EffectiveFix(&fix)) {
 		if (fSettings.networkLookup == Settings::kNever)
-			_ReplyError(to, B_NOT_ALLOWED, "the lookup is switched off and no position was set by hand");
+			_ReplyError(to, B_NOT_ALLOWED, "location lookup is disabled and no manual location is set");
 		else if (!fLastError.empty() && !fLookingUp)
 			_ReplyError(to, B_NO_INIT, fLastError.c_str());
 		else
-			_ReplyError(to, B_NO_INIT, "no location yet");
+			_ReplyError(to, B_NO_INIT, "no location available yet");
 		return;
 	}
 	basho::Granularity effective;
@@ -831,12 +832,12 @@ LocationServer::_PlaceText() const
 	Fix fix;
 	if (!_EffectiveFix(&fix)) {
 		if (fSettings.networkLookup == Settings::kNever)
-			return "No place: the lookup is switched off.";
+			return "No location: lookup is disabled.";
 		if (fLookingUp)
-			return "Looking it up...";
+			return "Looking up location…";
 		if (!fLastError.empty()) {
 			std::string firstLine = fLastError.substr(0, fLastError.find('\n'));
-			return "No place yet: " + firstLine;
+			return "No location yet: " + firstLine;
 		}
 		return "Not looked up yet.";
 	}
@@ -849,7 +850,7 @@ LocationServer::_PlaceText() const
 	if (text.empty())
 		text = "Somewhere";
 	// (how it was found and when, in brackets: `Vienna, AT (ipwho.is @17:37)`; the position itself is not shown)
-	std::string how = fix.manual ? std::string("set by hand") : fix.provider;
+	std::string how = fix.manual ? std::string("set manually") : fix.provider;
 	if (fix.timestamp > 0 && !fix.manual) {
 		const time_t when = (time_t)fix.timestamp;
 		char clock[32];

@@ -86,7 +86,7 @@ HttpFetch(const std::string& url, std::string* body, std::string* error, int tim
 #ifdef BASHO_SOCKET_FALLBACK
 		return GetOverSocket(url, body, error, timeoutMs);
 #else
-		*error = std::string("the answer could not be read: ") + err.Message();
+		*error = std::string("couldn't read response: ") + err.Message();
 		return false;
 #endif
 	}
@@ -98,7 +98,7 @@ HttpFetch(const std::string& url, std::string* body, std::string* error, int tim
 	try {
 		body->assign(reinterpret_cast<const char*>(buffer->Buffer()), buffer->BufferLength());
 	} catch (const BBorrowError&) {
-		*error = "the answer could not be read";
+		*error = "couldn't read response";
 		return false;
 	}
 	return true;
