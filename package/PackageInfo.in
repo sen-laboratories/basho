@@ -28,7 +28,7 @@ provides		{
 	cmd:location_server = @VERSION@
 }
 requires		{
-	haiku
+	haiku >= r1~beta6_hrev60751
 }
 # installed along with the SEN plugins that can use the place: the journal (rules for templates) and the place enricher (looks near the user first).
 # Haiku has no "recommends": this is its weak dependency
